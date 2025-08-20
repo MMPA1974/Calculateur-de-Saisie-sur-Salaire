@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculateur de Saisie sur Salaire 2025</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutral & Slate -->
+    <!-- Application Structure Plan: L'application est structurée comme un outil interactif centré sur une tâche principale : le calcul de la quotité saisissable. Elle suit un flux logique : 1. Une nouvelle section de tutoriel pour expliquer la mise à jour réglementaire de 2025. 2. Une section Calculateur pour la saisie des données par l'utilisateur. 3. Une section Résultats dynamiques avec une visualisation graphique (graphique en anneau) pour une compréhension immédiate des proportions. 4. Une section Détail du Calcul pour la transparence et l'aspect pédagogique. 5. Une section de Référence avec le nouveau barème légal pour 2025. Cette structure a été choisie pour transformer une information statique en un outil pratique et éducatif, guidant l'utilisateur de la saisie à la compréhension complète du résultat tout en fournissant le contexte de la mise à jour. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Salaire net et personnes à charge -> Goal: Permettre le calcul personnalisé -> Viz/Presentation: Champs de saisie numériques -> Interaction: L'utilisateur entre ses données -> Justification: Méthode la plus directe pour obtenir un calcul personnalisé -> Library/Method: HTML/JS.
+        - Report Info: Résultat du calcul (montant saisi vs. restant) -> Goal: Visualiser la proportion -> Viz/Presentation: Graphique en anneau (Donut Chart) -> Interaction: Le graphique se met à jour dynamiquement après le calcul -> Justification: Un visuel est plus parlant que des chiffres seuls pour comprendre l'impact de la saisie -> Library/Method: Chart.js/Canvas.
+        - Report Info: Logique de calcul par tranches -> Goal: Expliquer comment le résultat est obtenu -> Viz/Presentation: Tableau de décomposition dynamique -> Interaction: Le tableau est généré avec les chiffres de l'utilisateur -> Justification: Apporte de la transparence, renforce la confiance dans l'outil et a une valeur éducative. -> Library/Method: HTML/JS DOM.
+        - Report Info: Nouveau barème légal et règles pour 2025 -> Goal: Fournir le contexte légal et les données de référence mises à jour -> Viz/Presentation: Tableau et texte statiques -> Interaction: Aucune, information de référence -> Justification: Permet à l'utilisateur de vérifier les données sur lesquelles le calcul est basé. -> Library/Method: HTML.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #4a5568;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: all 0.3s ease-in-out;
+        }
+        .btn-primary {
+            background-color: #3b82f6;
+            color: white;
+            transition: background-color 0.3s;
+        }
+        .btn-primary:hover {
+            background-color: #2563eb;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 350px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 40vh;
+        }
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+          -webkit-appearance: none; 
+          margin: 0; 
+        }
+        input[type=number] {
+          -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8 max-w-5xl">
+
+        <header class="text-center mb-10">
+            <h1 class="text-3xl sm:text-4xl font-bold text-slate-800 mb-2">Calculateur de Saisie sur Salaire</h1>
+            <p class="text-slate-600 max-w-2xl mx-auto">Cet outil vous permet d'estimer la part de votre salaire qui peut être légalement saisie (la "quotité saisissable") en fonction de votre rémunération et de votre situation familiale, conformément au droit français.</p>
+        </header>
+
+        <main class="space-y-8">
+            <section id="update-info" class="card p-6">
+                <h2 class="text-xl font-semibold text-slate-700 mb-4">Mise à jour réglementaire 2025 : Qu'est-ce qui change concrètement ? 🤔</h2>
+                <div class="prose prose-sm max-w-none">
+                    <p>En tant que gestionnaire de paie, il est essentiel de comprendre cette évolution majeure dans la procédure de saisie sur salaire. La règle de calcul ne change pas, mais <strong>le circuit des fonds, lui, est bouleversé</strong>.</p>
+                    
+                    <h3 class="font-semibold text-lg text-red-600 mb-2">🔴 Avant le 1er juillet 2025 : Le passage par le tribunal 🏢</h3>
+                    <p>Jusqu'à cette date, la procédure était centralisée. En tant qu'employeur, vous deviez verser la part saisie du salaire au <strong>greffe du tribunal</strong>. C'était le greffe qui se chargeait ensuite de la répartition des fonds entre les créanciers. Le débiteur, de son côté, s'adressait au tribunal en cas de litige.</p>
+                    
+                    <h3 class="font-semibold text-lg text-green-600 mb-2">🟢 À partir du 1er juillet 2025 : La centralisation chez le commissaire de justice ⚖️</h3>
+                    <p>Le tribunal est retiré de la procédure. C'est maintenant un <strong>commissaire de justice répartiteur</strong> qui gère la saisie de A à Z !</p>
+                    <ul>
+                        <li><strong class="text-green-600">Vous, l'employeur</strong>, vous ne verserez plus l'argent au tribunal. Vous enverrez directement les retenues salariales au commissaire de justice répartiteur.</li>
+                        <li><strong class="text-green-600">Le créancier</strong> s'adressera à ce commissaire de justice pour récupérer son argent.</li>
+                        <li><strong class="text-green-600">Le débiteur</strong> pourra également s'adresser à lui ou au juge de l'exécution en cas de contestation.</li>
+                    </ul>
+                    <p>En résumé : le commissaire de justice devient l'unique intermédiaire pour le paiement et la répartition des fonds. C'est plus simple et plus direct ! ✅</p>
+                </div>
+            </section>
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                
+                <section id="calculator" class="lg:col-span-2 card p-6">
+                    <h2 class="text-xl font-semibold text-slate-700 mb-4">Vos informations</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="salaireNet" class="block text-sm font-medium text-gray-700 mb-1">Salaire net mensuel</label>
+                            <div class="relative">
+                                <input type="number" id="salaireNet" name="salaireNet" class="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" placeholder="1800">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">€</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="personnesACharge" class="block text-sm font-medium text-gray-700 mb-1">Personnes à charge</label>
+                            <input type="number" id="personnesACharge" name="personnesACharge" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" placeholder="0" value="0">
+                        </div>
+                        <button id="calculateBtn" class="w-full btn-primary font-bold py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                            Calculer
+                        </button>
+                    </div>
+                </section>
+
+                <section id="results" class="lg:col-span-3 card p-6 hidden">
+                    <h2 class="text-xl font-semibold text-slate-700 mb-4 text-center">Résultats de la simulation</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                        <div class="chart-container">
+                            <canvas id="resultChart"></canvas>
+                        </div>
+                        <div class="space-y-4 text-center md:text-left">
+                            <div>
+                                <p class="text-sm text-gray-500">Montant Saisissable</p>
+                                <p id="montantSaisissable" class="text-3xl font-bold text-red-600"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Salaire Restant</p>
+                                <p id="salaireRestant" class="text-3xl font-bold text-green-600"></p>
+                            </div>
+                             <div>
+                                <p class="text-sm text-gray-500">Minimum Légal (SBI)</p>
+                                <p id="sbiValue" class="text-lg font-semibold text-slate-600"></p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+            
+            <section id="details" class="card p-6 hidden">
+                <h2 class="text-xl font-semibold text-slate-700 mb-4">Détail du calcul</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tranche de salaire</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fraction Saisissable</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Montant Saisi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailsBody" class="bg-white divide-y divide-gray-200">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="reference" class="card p-6">
+                <h2 class="text-xl font-semibold text-slate-700 mb-4">Informations de référence (Barème 2025)</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="font-semibold text-slate-600 mb-2">Barème de la quotité saisissable</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full text-sm">
+                                <thead class="bg-slate-50">
+                                    <tr>
+                                        <th class="px-4 py-2 text-left font-medium">Tranche de salaire net mensuel</th>
+                                        <th class="px-4 py-2 text-right font-medium">Fraction</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y">
+                                    <tr class="bg-white">
+                                        <td class="px-4 py-2">Jusqu'à 435,00 €</td>
+                                        <td class="px-4 py-2 text-right">1/20</td>
+                                    </tr>
+                                    <tr class="bg-slate-50">
+                                        <td class="px-4 py-2">De 435,01 € à 850,00 €</td>
+                                        <td class="px-4 py-2 text-right">1/10</td>
+                                    </tr>
+                                    <tr class="bg-white">
+                                        <td class="px-4 py-2">De 850,01 € à 1 265,00 €</td>
+                                        <td class="px-4 py-2 text-right">1/5</td>
+                                    </tr>
+                                    <tr class="bg-slate-50">
+                                        <td class="px-4 py-2">De 1 265,01 € à 1 680,00 €</td>
+                                        <td class="px-4 py-2 text-right">1/4</td>
+                                    </tr>
+                                     <tr class="bg-white">
+                                        <td class="px-4 py-2">De 1 680,01 € à 2 095,00 €</td>
+                                        <td class="px-4 py-2 text-right">1/3</td>
+                                    </tr>
+                                    <tr class="bg-slate-50">
+                                        <td class="px-4 py-2">De 2 095,01 € à 2 510,00 €</td>
+                                        <td class="px-4 py-2 text-right">2/3</td>
+                                    </tr>
+                                     <tr class="bg-white">
+                                        <td class="px-4 py-2">Au-delà de 2 510,00 €</td>
+                                        <td class="px-4 py-2 text-right">Totalité</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="prose prose-sm max-w-none">
+                        <h3 class="font-semibold text-slate-600">Règles importantes</h3>
+                        <p><strong>Personnes à charge :</strong> Les seuils des tranches sont augmentés de <strong class="text-slate-700">165,00 €</strong> par personne à charge (conjoint, partenaire de Pacs, concubin, enfant ou ascendant dont les ressources sont inférieures au RSA).</p>
+                        <p><strong>Minimum vital (SBI) :</strong> Quelle que soit la dette, le salarié doit conserver une somme au moins égale au montant du Revenu de Solidarité Active (RSA) pour une personne seule, soit <strong class="text-slate-700">650,00 €</strong> en 2025. C'est le Solde Bancaire Insaisissable.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const calculateBtn = document.getElementById('calculateBtn');
+        const salaireNetInput = document.getElementById('salaireNet');
+        const personnesAChargeInput = document.getElementById('personnesACharge');
+
+        const resultsSection = document.getElementById('results');
+        const detailsSection = document.getElementById('details');
+        
+        const montantSaisissableEl = document.getElementById('montantSaisissable');
+        const salaireRestantEl = document.getElementById('salaireRestant');
+        const sbiValueEl = document.getElementById('sbiValue');
+        const detailsBodyEl = document.getElementById('detailsBody');
+
+        const chartCtx = document.getElementById('resultChart').getContext('2d');
+        let resultChart;
+
+        const SBI = 650.00;
+        const MAJORATION_PERSONNE_A_CHARGE = 165.00;
+
+        const BAREME_2025 = [
+            { limite: 435.00, fraction: 1/20, label: "Jusqu'à" },
+            { limite: 850.00, fraction: 1/10, label: "De {prev} à" },
+            { limite: 1265.00, fraction: 1/5, label: "De {prev} à" },
+            { limite: 1680.00, fraction: 1/4, label: "De {prev} à" },
+            { limite: 2095.00, fraction: 1/3, label: "De {prev} à" },
+            { limite: 2510.00, fraction: 2/3, label: "De {prev} à" },
+            { limite: Infinity, fraction: 1, label: "Au-delà de" }
+        ];
+        
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(value);
+        }
+
+        function calculateSaisie() {
+            const salaireNet = parseFloat(salaireNetInput.value) || 0;
+            const personnesACharge = parseInt(personnesAChargeInput.value) || 0;
+
+            if (salaireNet <= 0) {
+                alert("Veuillez entrer un salaire valide.");
+                return;
+            }
+
+            const majoration = personnesACharge * MAJORATION_PERSONNE_A_CHARGE;
+            let baremeMajore = BAREME_2025.map(tranche => ({...tranche, limite: tranche.limite + majoration }));
+            
+            let totalSaisi = 0;
+            let salaireRestantACalculer = salaireNet;
+            let previousLimite = 0;
+            
+            detailsBodyEl.innerHTML = '';
+
+            for (const tranche of baremeMajore) {
+                if (salaireRestantACalculer <= 0) break;
+
+                const limiteTranche = tranche.limite - previousLimite;
+                const montantDansTranche = Math.min(salaireRestantACalculer, limiteTranche);
+                
+                if (montantDansTranche > 0) {
+                    const montantSaisiTranche = montantDansTranche * tranche.fraction;
+                    totalSaisi += montantSaisiTranche;
+
+                    const row = document.createElement('tr');
+                    let label = tranche.label.replace('{prev}', formatCurrency(previousLimite + 0.01));
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${label} ${formatCurrency(tranche.limite)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${(tranche.fraction * 100).toFixed(2).replace('.',',')}%</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600 text-right font-medium">${formatCurrency(montantSaisiTranche)}</td>
+                    `;
+                    detailsBodyEl.appendChild(row);
+                }
+
+                salaireRestantACalculer -= montantDansTranche;
+                previousLimite = tranche.limite;
+            }
+
+            let salaireRestantFinal = salaireNet - totalSaisi;
+
+            if (salaireRestantFinal < SBI) {
+                totalSaisi = salaireNet - SBI;
+                if (totalSaisi < 0) totalSaisi = 0;
+                salaireRestantFinal = salaireNet - totalSaisi;
+            }
+            
+            displayResults(totalSaisi, salaireRestantFinal);
+        }
+
+        function displayResults(saisi, restant) {
+            montantSaisissableEl.textContent = formatCurrency(saisi);
+            salaireRestantEl.textContent = formatCurrency(restant);
+            sbiValueEl.textContent = formatCurrency(SBI);
+
+            resultsSection.classList.remove('hidden');
+            detailsSection.classList.remove('hidden');
+            
+            updateChart(saisi, restant);
+        }
+
+        function updateChart(saisi, restant) {
+            if (resultChart) {
+                resultChart.destroy();
+            }
+            resultChart = new Chart(chartCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Montant Saisi', 'Salaire Restant'],
+                    datasets: [{
+                        data: [saisi, restant],
+                        backgroundColor: [
+                            '#ef4444',
+                            '#22c55e'
+                        ],
+                        borderColor: [
+                            '#ffffff',
+                            '#ffffff'
+                        ],
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                font: {
+                                    size: 14
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += formatCurrency(context.parsed);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        calculateBtn.addEventListener('click', calculateSaisie);
+    </script>
+</body>
+</html>
